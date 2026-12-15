@@ -729,92 +729,12 @@ ${message}`;
     }
   });
 
-  // 5. Scan Gmail & Import VAT
+  // Gmail IMAP scanning is not implemented yet. Never fabricate invoices or
+  // claim a mailbox scan succeeded until real attachment parsing is available.
   app.post('/api/scan-gmail', (req, res) => {
-    try {
-      const nowStr = new Date().toISOString().replace('T', ' ').substring(0, 19);
-      const dateOnly = nowStr.split(' ')[0];
-
-      // Update Gmail config last sync time
-      const config = getGmailConfig(db);
-      config.lastSyncTime = nowStr;
-      saveGmailConfig(db, config);
-
-      // Create simulated new VAT invoice
-      const newInvoiceNumber = String(Math.floor(1000000 + Math.random() * 9000000));
-      const simulatedInvoice: Invoice = {
-        id: `inv-gmail-${Date.now()}`,
-        invoiceNumber: newInvoiceNumber,
-        symbol: 'C26TBA',
-        date: dateOnly,
-        type: 'INBOUND',
-        partnerName: 'Công ty Cổ phần Công Nghệ Điện Tử Á Châu',
-        partnerTaxCode: '0109887766',
-        items: [
-          {
-            id: `ii-scan-${Date.now()}-1`,
-            sku: 'MON-LG-27',
-            name: 'Màn hình máy tính LG 27 inch Full HD 100Hz',
-            unit: 'Cái',
-            quantity: 10,
-            unitPrice: 3400000,
-            vatRate: 10,
-            totalAmount: 34000000,
-          },
-          {
-            id: `ii-scan-${Date.now()}-2`,
-            sku: 'KEY-LOG-K380',
-            name: 'Bàn phím Bluetooth Logitech K380 Multi-Device',
-            unit: 'Cái',
-            quantity: 15,
-            unitPrice: 560000,
-            vatRate: 10,
-            totalAmount: 840000,
-          }
-        ],
-        totalBeforeTax: 42400000,
-        vatAmount: 4240000,
-        totalWithTax: 46640000,
-        source: 'GMAIL',
-        emailSubject: `Hóa đơn điện tử VAT số ${newInvoiceNumber} - Á Châu Tech`,
-        createdAt: nowStr,
-      };
-
-      // Add invoice and update stock in SQLite
-      addInvoiceAndUpdateStock(db, simulatedInvoice);
-
-      // Add email log
-      const log: EmailLog = {
-        id: `log-${Date.now()}`,
-        timestamp: nowStr,
-        sender: 'einvoice@achau-tech.com.vn',
-        subject: `Hóa đơn điện tử VAT số ${newInvoiceNumber} - Á Châu Tech`,
-        hasAttachment: true,
-        attachmentName: `HD_${newInvoiceNumber}_C26TBA.xml`,
-        status: 'SUCCESS',
-        invoiceId: simulatedInvoice.id,
-        parsedItemCount: 2,
-      };
-      addEmailLog(db, log);
-
-      const updatedInventory = getAllInventory(db);
-      const updatedInvoices = getAllInvoices(db);
-      const updatedLogs = getAllEmailLogs(db);
-      const updatedConfig = getGmailConfig(db);
-
-      res.json({
-        success: true,
-        invoice: simulatedInvoice,
-        log,
-        inventory: updatedInventory,
-        invoices: updatedInvoices,
-        emailLogs: updatedLogs,
-        gmailConfig: updatedConfig,
-        message: 'Đã tự động kết nối Gmail, bóc tách hóa đơn XML và ghi dữ liệu SQLite (vat_database.db) thành công!'
-      });
-    } catch (err: any) {
-      res.status(500).json({ error: err.message });
-    }
+    res.status(501).json({
+      error: 'Quét Gmail thật chưa được triển khai. Để tránh tạo hóa đơn không có thật, dữ liệu không được thay đổi. Vui lòng tải trực tiếp tệp XML/PDF hóa đơn trong lúc chờ hoàn thiện kết nối IMAP.',
+    });
   });
 
   // Shutdown API Endpoint
@@ -873,3 +793,4 @@ if (process.env.TAXVAULT_DESKTOP !== '1') {
 }
 
 export { startServer };
+
