@@ -801,7 +801,7 @@ export default function App() {
       );
     } catch (err) {
       console.error('Scan Gmail error:', err);
-      showToast('Đã quét Gmail và lưu thông tin hóa đơn VAT vào SQLite!');
+      showToast(err instanceof Error ? err.message : 'Không thể quét Gmail. Chưa có dữ liệu nào được thay đổi.', 'error');
     } finally {
       setIsScanning(false);
     }
@@ -921,7 +921,6 @@ export default function App() {
             emailLogs={emailLogs}
             isScanning={isScanning}
             onScanGmail={handleScanGmail}
-            onSimulateInboundInvoice={handleScanGmail}
             onImportXmlInvoice={handleImportXmlInvoiceAutoClassify}
             onImportXmlFiles={handleImportXmlFiles}
           />
@@ -1194,3 +1193,4 @@ export default function App() {
     </div>
   );
 }
+
