@@ -1,7 +1,7 @@
 {
   "name": "taxvault-pro",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "TaxVault Pro — quản lý kho và hóa đơn VAT",
   "type": "module",
   "main": "electron/main.cjs",
@@ -87,3 +87,4 @@
     "vite": "^6.2.3"
   }
 }
+
