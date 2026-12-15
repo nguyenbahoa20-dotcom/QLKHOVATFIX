@@ -9,7 +9,6 @@ interface GmailSyncTabProps {
   emailLogs: EmailLog[];
   isScanning: boolean;
   onScanGmail: () => void;
-  onSimulateInboundInvoice: () => void;
   onImportXmlInvoice?: (invoice: Invoice) => void;
   onImportXmlFiles?: (files: File[]) => void;
 }
@@ -20,7 +19,6 @@ export const GmailSyncTab: React.FC<GmailSyncTabProps> = ({
   emailLogs,
   isScanning,
   onScanGmail,
-  onSimulateInboundInvoice,
   onImportXmlInvoice,
   onImportXmlFiles,
 }) => {
@@ -187,13 +185,6 @@ export const GmailSyncTab: React.FC<GmailSyncTabProps> = ({
               className="hidden"
             />
 
-            <button
-              onClick={onSimulateInboundInvoice}
-              className="px-5 py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold rounded-2xl transition-all flex items-center gap-2"
-            >
-              <FileText className="w-4 h-4 text-amber-400" />
-              <span>Mô Phỏng Quét Gmail</span>
-            </button>
           </div>
 
           {/* Drag and Drop Zone for Single or Multiple XML/PDF Files */}
@@ -501,3 +492,4 @@ export const GmailSyncTab: React.FC<GmailSyncTabProps> = ({
     </div>
   );
 };
+
