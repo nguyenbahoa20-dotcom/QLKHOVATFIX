@@ -7,7 +7,7 @@
 TaxVault Pro mở trong cửa sổ riêng, tự khởi động máy chủ dữ liệu nội bộ và không mở Chrome/Edge. Gói phát hành kèm toàn bộ runtime; máy nhận không cần cài Node.js, Python hay SQLite.
 
 1. Tải artifact **TaxVault-Pro-Windows-Desktop** từ lần chạy GitHub Actions thành công.
-2. Chạy `TaxVault-Pro-Setup-1.0.1-x64.exe` để cài TaxVault Pro và tạo shortcut. Hoặc chạy `TaxVault-Pro-Portable-1.0.1-x64.exe` nếu không muốn cài đặt.
+2. Chạy `TaxVault-Pro-Setup-1.0.2-x64.exe` để cài TaxVault Pro và tạo shortcut. Hoặc chạy `TaxVault-Pro-Portable-1.0.2-x64.exe` nếu không muốn cài đặt.
 3. Mở TaxVault Pro; lần đầu, tạo tài khoản Admin. Admin có thể tạo tài khoản Admin hoặc User trong nút **Tài khoản**.
 
 Ở bản cài đặt, cơ sở dữ liệu nằm trong thư mục dữ liệu ứng dụng của tài khoản Windows hiện tại. Bản portable lưu dữ liệu cạnh file chạy trong `TaxVault Pro Data`. Menu **Tệp → Mở thư mục dữ liệu** mở đúng vị trí này. Gỡ cài đặt không xóa dữ liệu cá nhân.
@@ -28,11 +28,11 @@ Nếu cần chạy bản mã nguồn để bảo trì, `chay_phan_mem.bat` hiể
 
 ### Chia sẻ ứng dụng
 
-Gửi file installer `TaxVault-Pro-Setup-1.0.1-x64.exe` hoặc bản portable `TaxVault-Pro-Portable-1.0.1-x64.exe` cho máy Windows khác. Hai gói đã kèm runtime và thư viện, không cần Internet để cài hoặc mở ứng dụng. Dữ liệu được lưu riêng trên từng máy và không đồng bộ khi chép ứng dụng. Không gửi file cơ sở dữ liệu nếu không chủ ý chuyển dữ liệu kho.
+Gửi nguyên thư mục phiên bản `TaxVault Pro v1.0.2` cho máy Windows khác. Thư mục có installer, bản portable, hướng dẫn cài đặt, phiên bản, ghi chú lỗi đã sửa và SHA-256 để kiểm tra file. Hai gói đã kèm runtime và thư viện, không cần Internet để cài hoặc mở ứng dụng. Dữ liệu được lưu riêng trên từng máy và không đồng bộ khi chép ứng dụng. Không gửi file cơ sở dữ liệu nếu không chủ ý chuyển dữ liệu kho.
 
 ### Gói desktop từ GitHub
 
-Mỗi Pull Request và lần cập nhật `main` chạy kiểm tra và đóng gói Windows. Tải artifact **TaxVault-Pro-Windows-Desktop** từ run thành công để lấy installer và bản portable. Gói phát hành không có cơ sở dữ liệu hoặc tệp `.env`.
+Mỗi Pull Request và lần cập nhật `main` chạy kiểm tra và đóng gói Windows. Tải artifact **TaxVault-Pro-Windows-Desktop** từ run thành công để lấy thư mục phiên bản đầy đủ. Bản 1.0.2 đồng bộ biểu tượng ứng dụng từ giao diện đến cửa sổ, taskbar, installer và shortcut; thư mục phát hành không có cơ sở dữ liệu hoặc tệp `.env`.
 
 Tài khoản User có thể xem và nhập dữ liệu nhưng không thể xóa hóa đơn/lịch sử, xóa hàng khỏi kho, làm sạch dữ liệu hoặc phục hồi bản sao lưu. Các thao tác này dành cho Admin. Sau khi máy chủ khởi động lại, người dùng cần đăng nhập lại. Không đưa máy chủ phát triển ra Internet.
 

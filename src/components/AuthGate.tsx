@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LockKeyhole, ShieldCheck, UserRound } from 'lucide-react';
+import { LockKeyhole, UserRound } from 'lucide-react';
 
 interface AuthGateProps {
   needsSetup: boolean;
@@ -31,9 +31,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ needsSetup, onLogin, onSetup
     <main className="min-h-screen bg-slate-950 flex items-center justify-center p-5">
       <form onSubmit={submit} className="w-full max-w-md bg-white rounded-3xl p-7 sm:p-9 shadow-2xl space-y-5">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-slate-900 flex items-center justify-center">
-            <ShieldCheck className="w-6 h-6 text-emerald-400" />
-          </div>
+          <img src="/taxvault-pro.svg" alt="TaxVault Pro" className="w-12 h-12 shrink-0" />
           <div>
             <h1 className="text-xl font-black text-slate-900">TaxVault Pro</h1>
             <p className="text-xs text-slate-500">{needsSetup ? 'Thiết lập tài khoản quản trị đầu tiên' : 'Đăng nhập để tiếp tục'}</p>

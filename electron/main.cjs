@@ -74,6 +74,7 @@ if (!app.requestSingleInstanceLock()) {
       minWidth: 1050,
       minHeight: 720,
       show: false,
+      icon: path.join(process.resourcesPath, 'taxvault-pro.ico'),
       title: 'TaxVault Pro — Quản lý kho VAT',
       backgroundColor: '#f8fafc',
       autoHideMenuBar: true,

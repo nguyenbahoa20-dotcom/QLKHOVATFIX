@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ShieldCheck, Package, Mail, RefreshCw, Download, Database, Upload, FileSpreadsheet, Trash2, Power, Users, LogOut } from 'lucide-react';
+import { Package, Mail, RefreshCw, Download, Database, Upload, FileSpreadsheet, Trash2, Power, Users, LogOut } from 'lucide-react';
 import { AppUser, Company, InventoryItem } from '../types';
 import { CompanySwitcher } from './CompanySwitcher';
 
@@ -78,10 +78,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-start px-2">
             <div className="flex flex-col items-start gap-2">
               {/* Top Row: Logo + App Title */}
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-slate-900 flex items-center justify-center text-white shadow-xs font-semibold shrink-0">
-                  <ShieldCheck className="w-5 h-5 text-[#10B981]" />
-                </div>
+        <div className="flex items-center gap-3">
+                <img src="/taxvault-pro.svg" alt="TaxVault Pro" className="w-10 h-10 shrink-0" />
                 <div className="flex items-center gap-2 flex-wrap">
                   <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
                     TaxVault Pro

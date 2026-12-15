@@ -3,7 +3,7 @@
 Tệp này là mẫu ghi chú chung để người dùng, Gemini và ChatGPT nhìn cùng yêu cầu. Nó không tự gửi tin nhắn giữa các AI; người dùng cập nhật nội dung và cung cấp PR/link cần xem.
 
 ## Trạng thái
-REVIEW_REQUESTED
+IN_PROGRESS
 
 ## Cập nhật công việc 2026-10-04
 - Việc cần làm hiện tại: Thêm luồng nhập ảnh chụp tồn kho từ Excel, có xem trước, xác nhận và xử lý mã SKU trùng.
@@ -71,3 +71,11 @@ REVIEW_REQUESTED
 - Đã đồng bộ commit `7b4103d` lên PR #3; GitHub Actions run #46 thành công ở cả Linux và Windows, artifact 1.0.1 đã sẵn sàng tải đến 29/12/2026. Người dùng cần cài bản 1.0.1 mới để thay bản 1.0.0 gặp lỗi; cài đè không xóa DB hiện có.
 
 
+
+### Đồng bộ biểu tượng và tạo gói thư mục khách hàng (2026-12-15)
+- Nâng phiên bản phát hành lên 1.0.2.
+- Tạo biểu tượng khiên xanh ngọc trên nền xanh đậm, cùng màu và hình trong Navbar/AuthGate; dùng SVG làm favicon và logo UI, ICO multi-size làm icon EXE, cửa sổ/taskbar, shortcut, installer và uninstaller. Icon được trích từ EXE app và Setup để đối chiếu; cả hai hiển thị cùng biểu tượng.
+- Thêm quy trình tạo thư mục `release/TaxVault Pro v<version>` cùng ZIP `TaxVault-Pro-v<version>-Windows.zip`, kèm installer, portable, icon, hướng dẫn, `PHIEN_BAN.txt`, danh sách lỗi đã sửa và SHA-256. Workflow CI tải artifact thư mục phiên bản; không gói DB, `.env` hoặc log.
+- Ghi chú phát hành 1.0.2: sửa lỗi thiếu module Vite từ 1.0.0 (kế thừa bản sửa 1.0.1), đồng bộ icon và đóng gói theo phiên bản.
+- Kiểm tra: `npm run lint`, `npm run build`, `npm run desktop:dist` thành công; server production trả `/taxvault-pro.svg` HTTP 200; manifest SHA-256 đúng; ZIP có đủ 8 file và không có DB, `.env` hay log. Windows EXE chưa có publisher signature.
+- Gói cục bộ: `release/TaxVault Pro v1.0.2` và `release/TaxVault-Pro-v1.0.2-Windows.zip`. Cần đồng bộ lên PR #3 và xác nhận CI Windows mới.
