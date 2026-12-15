@@ -546,7 +546,14 @@ export function resyncInventoryFromInvoices(db: Database, companyId?: string): I
   const targetCompanyId = companyId || 'comp-1';
   const invoices = getAllInvoices(db, targetCompanyId);
 
+  // Excel imports are opening balances. Keep them when rebuilding invoice-derived
+  // movements; otherwise a sync would erase items which have no invoice history.
   const inventoryMap: { [sku: string]: InventoryItem } = {};
+  getAllInventory(db, targetCompanyId).forEach((item) => {
+    const sku = (item.sku || '').trim().toUpperCase();
+    if (sku) inventoryMap[sku] = { ...item, sku, companyId: targetCompanyId };
+  });
+  const invoiceMovements: Record<string, { inbound: number; outbound: number; lastDate: string; price: number }> = {};
 
   invoices.forEach((inv) => {
     const invType = (inv.type || 'INBOUND').toUpperCase();
@@ -559,7 +566,7 @@ export function resyncInventoryFromInvoices(db: Database, companyId?: string): I
       const rawSku = (item.sku || '').trim();
       const sku = (rawSku || `SP-VAT-${idx + 1}`).toUpperCase();
       const unit = item.unit || 'Cái';
-      const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
+      const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 0;
       const price = Number(item.unitPrice) || 0;
 
       if (!inventoryMap[sku]) {
@@ -580,25 +587,57 @@ export function resyncInventoryFromInvoices(db: Database, companyId?: string): I
         };
       }
 
-      const invItem = inventoryMap[sku];
-      if (invType === 'INBOUND') {
-        invItem.totalInbound += qty;
-        if (price > 0) {
-          invItem.averageCost = price;
-        }
-      } else {
-        invItem.totalOutbound += qty;
+      const movement = invoiceMovements[sku] || (invoiceMovements[sku] = { inbound: 0, outbound: 0, lastDate: '', price: 0 });
+      if (invType === 'INBOUND') movement.inbound += qty;
+      else movement.outbound += qty;
+      if (invDate >= movement.lastDate) {
+        movement.lastDate = invDate;
+        if (price > 0) movement.price = price;
       }
-
-      invItem.currentStock = Math.max(0, invItem.totalInbound - invItem.totalOutbound);
-      invItem.lastUpdated = invDate;
     });
+  });
+
+  Object.entries(invoiceMovements).forEach(([sku, movement]) => {
+    const item = inventoryMap[sku];
+    const isExcelOpeningBalance = /nhập từ excel/i.test(item.note || '');
+    if (isExcelOpeningBalance) {
+      // Persist a stable opening balance in the existing note column, so repeated
+      // syncs can recompute the same result without dropping Excel rows or doubling.
+      const marker = /\[\[EXCEL_BASELINE:([\d.-]+):([\d.-]+):(\d{4}-\d{2}-\d{2})\]\]/.exec(item.note || '');
+      const baselineInbound = marker ? Number(marker[1]) : item.totalInbound;
+      const baselineOutbound = marker ? Number(marker[2]) : item.totalOutbound;
+      const baselineDate = marker ? marker[3] : (item.lastUpdated || '').slice(0, 10);
+      let laterInbound = 0;
+      let laterOutbound = 0;
+      invoices.forEach((invoice) => {
+        const invoiceDate = (invoice.date || '').slice(0, 10);
+        if (!invoiceDate || invoiceDate <= baselineDate) return;
+        (invoice.items || []).forEach((invoiceItem) => {
+          if ((invoiceItem.sku || '').trim().toUpperCase() !== sku) return;
+          const qty = Number(invoiceItem.quantity) || 0;
+          if ((invoice.type || 'INBOUND').toUpperCase() === 'INBOUND') laterInbound += qty;
+          else laterOutbound += qty;
+          const price = Number(invoiceItem.unitPrice) || 0;
+          if (price > 0) item.averageCost = price;
+        });
+      });
+      item.totalInbound = baselineInbound + laterInbound;
+      item.totalOutbound = baselineOutbound + laterOutbound;
+      if (!marker) item.note = `${item.note || ''} [[EXCEL_BASELINE:${baselineInbound}:${baselineOutbound}:${baselineDate}]]`.trim();
+    } else {
+      item.totalInbound = movement.inbound;
+      item.totalOutbound = movement.outbound;
+      if (movement.price > 0) item.averageCost = movement.price;
+      item.note = `Đồng bộ từ hóa đơn VAT`;
+    }
+    item.currentStock = item.totalInbound - item.totalOutbound;
+    item.lastUpdated = movement.lastDate || item.lastUpdated;
   });
 
   // Clear existing inventory for target company and insert rebuilt inventory items
   try {
     if (targetCompanyId) {
-      db.run(`DELETE FROM inventory WHERE companyId = ? OR companyId IS NULL OR companyId = ''`, [targetCompanyId]);
+      db.run(`DELETE FROM inventory WHERE companyId = ?`, [targetCompanyId]);
     } else {
       db.run(`DELETE FROM inventory`);
     }
@@ -941,3 +980,4 @@ export function restoreBackupJson(db: Database, data: any) {
 
   saveDatabase(db);
 }
+
