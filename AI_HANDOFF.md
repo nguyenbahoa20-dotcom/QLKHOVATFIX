@@ -3,7 +3,7 @@
 Tệp này là mẫu ghi chú chung để người dùng, Gemini và ChatGPT nhìn cùng yêu cầu. Nó không tự gửi tin nhắn giữa các AI; người dùng cập nhật nội dung và cung cấp PR/link cần xem.
 
 ## Trạng thái
-IN_PROGRESS
+REVIEW_REQUESTED
 
 ## Cập nhật công việc 2026-10-04
 - Việc cần làm hiện tại: Thêm luồng nhập ảnh chụp tồn kho từ Excel, có xem trước, xác nhận và xử lý mã SKU trùng.
@@ -68,5 +68,6 @@ IN_PROGRESS
 - Nguyên nhân xác nhận: server có import Vite ở top-level dù chế độ desktop production không cần Vite. Gói app.asar không chứa `node_modules/vite`, nên Electron dừng trước khi mở cửa sổ.
 - Sửa: chỉ tải Vite động trong nhánh development; bỏ Vite trùng khỏi dependencies production để app production không require thư viện dev. Tăng phiên bản phát hành lên 1.0.1 và sửa tên gói trong README.
 - Kiểm tra: `npm run lint` và `npm run build` thành công; module production được require thành công và endpoint `/healthz` trả HTTP 200 trên cổng ngẫu nhiên. `npm run desktop:dist` tạo installer 1.0.1 (158,028,183 bytes) và portable EXE (136,011,702 bytes). Gói app.asar không có module Vite và server không có require Vite ở top-level.
-- Cần đồng bộ commit lên PR #3 và chờ CI Windows mới xác nhận. Người dùng cần cài bản 1.0.1 mới để thay bản 1.0.0 gặp lỗi; cài đè không xóa DB hiện có.
+- Đã đồng bộ commit `7b4103d` lên PR #3; GitHub Actions run #46 thành công ở cả Linux và Windows, artifact 1.0.1 đã sẵn sàng tải đến 29/12/2026. Người dùng cần cài bản 1.0.1 mới để thay bản 1.0.0 gặp lỗi; cài đè không xóa DB hiện có.
+
 
