@@ -77,7 +77,7 @@ function getRequestCookie(req: express.Request, name: string): string {
 function issueSession(res: express.Response, user: AppUser) {
   const token = randomBytes(32).toString('hex');
   authSessions.set(token, { userId: user.id, expiresAt: Date.now() + 12 * 60 * 60 * 1000 });
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  const secure = process.env.NODE_ENV === 'production' && process.env.TAXVAULT_DESKTOP !== '1' ? '; Secure' : '';
   res.setHeader('Set-Cookie', `${authCookieName}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200${secure}`);
 }
 
@@ -118,20 +118,37 @@ function getGenAI(): GoogleGenAI | null {
 
 async function startServer() {
   const app = express();
-  const PORT = Number(process.env.PORT) || 3000;
+  const PORT = process.env.PORT === undefined ? 3000 : Number(process.env.PORT);
+  const HOST = process.env.HOST || '0.0.0.0';
+  let httpServer: ReturnType<typeof app.listen> | null = null;
   const isProduction = process.env.NODE_ENV === 'production';
+  const isDesktopHost = process.env.TAXVAULT_DESKTOP === '1';
   const adminUsername = process.env.ADMIN_USERNAME || '';
   const adminPassword = process.env.ADMIN_PASSWORD || '';
 
   app.set('trust proxy', 1);
   app.get('/healthz', (_req, res) => res.status(200).send('ok'));
 
-  if (isProduction && (!adminUsername || adminPassword.length < 16)) {
+  if (isProduction && !isDesktopHost && (!adminUsername || adminPassword.length < 16)) {
     throw new Error('Production requires ADMIN_USERNAME and an ADMIN_PASSWORD of at least 16 characters.');
   }
 
   // A single-user gate protects the app and every data-changing API in remote deployments.
   app.use((req, res, next) => {
+    if (isDesktopHost) {
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+        const origin = req.get('origin');
+        const host = req.get('host');
+        const address = httpServer?.address();
+        const expectedHost = address && typeof address !== 'string'
+          ? `127.0.0.1:${address.port}`
+          : '';
+        if (!origin || !host || !expectedHost || host !== expectedHost || origin !== `http://${expectedHost}`) {
+          return res.status(403).send('Yêu cầu không cùng nguồn.');
+        }
+      }
+      return next();
+    }
     if (!isProduction) return next();
 
     const authorization = req.headers.authorization || '';
@@ -803,7 +820,7 @@ ${message}`;
 
   // Shutdown API Endpoint
   app.post('/api/shutdown', requireAdmin, (req, res) => {
-    if (isProduction) {
+    if (isProduction && !isDesktopHost) {
       return res.status(404).json({ error: 'Không thể tắt máy chủ từ ứng dụng đã triển khai.' });
     }
     res.json({ success: true, message: 'Phần mềm đã được đóng an toàn. Toàn bộ dữ liệu đã được lưu.' });
@@ -821,16 +838,25 @@ ${message}`;
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
+    const distPath = process.env.TAXVAULT_STATIC_DIR || path.join(process.cwd(), 'dist');
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server listening on http://0.0.0.0:${PORT}`);
+  const server = httpServer = app.listen(PORT, HOST);
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.once('listening', () => {
+      server.removeListener('error', reject);
+      const address = server.address();
+      const port = typeof address === 'object' && address ? address.port : PORT;
+      console.log(`Server listening on http://${HOST}:${port}`);
+      resolve();
+    });
   });
+  return server;
 }
 
 function secretsMatch(provided: string, expected: string): boolean {
@@ -839,4 +865,11 @@ function secretsMatch(provided: string, expected: string): boolean {
   return providedBuffer.length === expectedBuffer.length && timingSafeEqual(providedBuffer, expectedBuffer);
 }
 
-startServer();
+if (process.env.TAXVAULT_DESKTOP !== '1') {
+  startServer().catch((error) => {
+    console.error('Unable to start TaxVault Pro server:', error);
+    process.exitCode = 1;
+  });
+}
+
+export { startServer };

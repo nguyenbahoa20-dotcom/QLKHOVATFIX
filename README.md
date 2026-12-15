@@ -2,29 +2,39 @@
 
 Ứng dụng gồm giao diện React, máy chủ Express và cơ sở dữ liệu SQLite. Không thể triển khai dưới dạng trang GitHub Pages tĩnh.
 
-## Chạy trên máy tính Windows
+## Ứng dụng desktop Windows
 
-1. Giải nén ZIP bằng **Extract All**; không chạy ứng dụng bên trong cửa sổ ZIP.
-2. Không cần cài Node.js riêng: gói Windows mang theo Node.js portable trong thư mục `runtime`.
-3. Lần đầu, kết nối Internet rồi nhấp đúp `TaxVaultPro.vbs`. Ứng dụng sẽ tự cài các thư viện từ `package.json`/`package-lock.json`, chờ máy chủ sẵn sàng rồi mới mở trình duyệt. Không cần chạy `chay_phan_mem.bat` trước.
-4. Khi ứng dụng mở lần đầu, tạo tên đăng nhập và mật khẩu cho tài khoản Admin. Admin có thể tạo tài khoản Admin hoặc User trong nút **Tài khoản**.
-5. Những lần sau, nhấp đúp `TaxVaultPro.vbs`. Sau khi đã cài thư viện, chạy ứng dụng được khi offline. Tính năng Gemini cần Internet.
+TaxVault Pro mở trong cửa sổ riêng, tự khởi động máy chủ dữ liệu nội bộ và không mở Chrome/Edge. Gói phát hành kèm toàn bộ runtime; máy nhận không cần cài Node.js, Python hay SQLite.
+
+1. Tải artifact **TaxVault-Pro-Windows-Desktop** từ lần chạy GitHub Actions thành công.
+2. Chạy `TaxVault-Pro-Setup-1.0.0-x64.exe` để cài TaxVault Pro và tạo shortcut. Hoặc chạy `TaxVault-Pro-Portable-1.0.0-x64.exe` nếu không muốn cài đặt.
+3. Mở TaxVault Pro; lần đầu, tạo tài khoản Admin. Admin có thể tạo tài khoản Admin hoặc User trong nút **Tài khoản**.
+
+Ở bản cài đặt, cơ sở dữ liệu nằm trong thư mục dữ liệu ứng dụng của tài khoản Windows hiện tại. Bản portable lưu dữ liệu cạnh file chạy trong `TaxVault Pro Data`. Menu **Tệp → Mở thư mục dữ liệu** mở đúng vị trí này. Gỡ cài đặt không xóa dữ liệu cá nhân.
+
+Khi chuyển từ bản chạy cũ, nếu `vat_database.db` nằm cạnh file chạy mới, ứng dụng sẽ tự sao chép cơ sở dữ liệu vào vị trí dữ liệu desktop trong lần mở đầu. Nếu dữ liệu ở nơi khác, hãy tạo bản sao lưu trong ứng dụng cũ trước khi chuyển.
+
+Ứng dụng chạy cục bộ không cần Internet; Gmail và các tính năng AI trực tuyến cần kết nối Internet. Vì gói Windows hiện chưa ký bằng chứng thư nhà phát hành, Windows SmartScreen có thể hiện cảnh báo khi chạy file tải về.
+
+### Chạy bản mã nguồn cũ
+
+`TaxVaultPro.vbs` và `chay_phan_mem.bat` vẫn được giữ để chạy bản nguồn phục vụ bảo trì. Khách hàng nên dùng installer hoặc bản portable ở trên.
 
 ### Cấu hình Gmail
 
 Ứng dụng hiện lưu một tài khoản Gmail dùng chung cho phần mềm. Để đổi sang Gmail của công ty khác, nhập địa chỉ và App Password mới rồi chọn **Lưu Cấu Hình**; cấu hình trước đó sẽ bị thay thế. Chọn **Xóa cấu hình** để xóa thông tin Gmail khỏi ứng dụng. Để thu hồi App Password ở phía Google, xóa riêng mật khẩu ứng dụng trong phần bảo mật của tài khoản Google.
 
-Nếu VBS báo không khởi động được, nhấp đúp `chay_phan_mem.bat` để xem thông báo lỗi trong cửa sổ. Các thư viện JavaScript sẽ được tự tải ở lần chạy đầu, nên máy cần Internet lúc đó. Nếu thư mục `runtime` bị thiếu, launcher sẽ tải Node.js portable chính thức và kiểm tra mã SHA-256 trước khi dùng. Không cần cài Python hay SQLite riêng.
+Nếu cần chạy bản mã nguồn để bảo trì, `chay_phan_mem.bat` hiển thị lỗi khởi động trong cửa sổ dòng lệnh. Đây không phải cách cài đặt dành cho khách hàng.
 
 ### Chia sẻ ứng dụng
 
-Gửi toàn bộ thư mục dự án đã giải nén hoặc ZIP phát hành cho máy Windows khác. Không gửi `vat_database.db` hay tệp `.env` nếu có: cơ sở dữ liệu chứa thông tin riêng và máy nhận sẽ tự tạo kho dữ liệu mới. Node.js portable đã nằm trong gói; máy nhận chỉ cần Internet một lần để tải thư viện ứng dụng. Sau khi cài, dữ liệu lưu riêng trên máy đó; việc chép ứng dụng không đồng bộ dữ liệu giữa các máy.
+Gửi file installer `TaxVault-Pro-Setup-1.0.0-x64.exe` hoặc bản portable `TaxVault-Pro-Portable-1.0.0-x64.exe` cho máy Windows khác. Hai gói đã kèm runtime và thư viện, không cần Internet để cài hoặc mở ứng dụng. Dữ liệu được lưu riêng trên từng máy và không đồng bộ khi chép ứng dụng. Không gửi file cơ sở dữ liệu nếu không chủ ý chuyển dữ liệu kho.
 
-### Tạo gói Windows từ GitHub
+### Gói desktop từ GitHub
 
-Sau khi các thay đổi launcher được chấp nhận, mở **Actions → Package Windows portable app → Run workflow**. Khi quy trình hoàn tất, tải artifact `TaxVault-Pro-Windows-Portable` ở cuối trang chạy. Giải nén thư mục `TaxVault Pro`, rồi mở `TaxVaultPro.vbs`. Gói có Node.js portable đã kiểm tra SHA-256; không có cơ sở dữ liệu, tệp `.env`, hay thư viện cài sẵn. Máy nhận cần Internet ở lần chạy đầu để cài thư viện ứng dụng.
+Mỗi Pull Request và lần cập nhật `main` chạy kiểm tra và đóng gói Windows. Tải artifact **TaxVault-Pro-Windows-Desktop** từ run thành công để lấy installer và bản portable. Gói phát hành không có cơ sở dữ liệu hoặc tệp `.env`.
 
-User có thể xem và nhập dữ liệu nhưng không thể xóa hóa đơn/lịch sử, xóa hàng khỏi kho, làm sạch dữ liệu hoặc phục hồi bản sao lưu. Các thao tác này dành cho Admin. Sau khi máy chủ khởi động lại, người dùng cần đăng nhập lại. Không đưa máy chủ phát triển ra Internet.
+Tài khoản User có thể xem và nhập dữ liệu nhưng không thể xóa hóa đơn/lịch sử, xóa hàng khỏi kho, làm sạch dữ liệu hoặc phục hồi bản sao lưu. Các thao tác này dành cho Admin. Sau khi máy chủ khởi động lại, người dùng cần đăng nhập lại. Không đưa máy chủ phát triển ra Internet.
 
 ### Nhập tồn kho từ Excel
 
@@ -36,7 +46,7 @@ Khi lập hóa đơn xuất kho, có thể nhập địa chỉ người mua tron
 
 ## Triển khai trực tuyến bằng Render
 
-Tệp `render.yaml` cấu hình máy chủ Node dùng đúng phiên bản thư viện trong `bun.lock`, có ổ lưu trữ bền vững cho SQLite và tự cập nhật khi nhánh `main` đổi.
+Tệp `render.yaml` cấu hình máy chủ Node cài thư viện theo `package-lock.json`, có ổ lưu trữ bền vững cho SQLite và tự cập nhật khi nhánh `main` đổi.
 
 1. Đưa các thay đổi triển khai vào `main` sau khi xem và chấp nhận Pull Request.
 2. Tạo tài khoản Render, chọn **New → Blueprint**, rồi kết nối repository GitHub `nguyenbahoa20-dotcom/QLKHOVATFIX`.
@@ -51,3 +61,4 @@ Blueprint dùng gói máy chủ trả phí nhỏ nhất và ổ lưu trữ 1 GB 
 - `npm run lint` kiểm tra TypeScript.
 - `npm run build` dựng giao diện và máy chủ.
 - GitHub Actions chạy hai bước này cho Pull Request và thay đổi trên `main`.
+

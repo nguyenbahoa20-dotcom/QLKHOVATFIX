@@ -3,7 +3,7 @@
 Tệp này là mẫu ghi chú chung để người dùng, Gemini và ChatGPT nhìn cùng yêu cầu. Nó không tự gửi tin nhắn giữa các AI; người dùng cập nhật nội dung và cung cấp PR/link cần xem.
 
 ## Trạng thái
-IN_PROGRESS
+REVIEW_REQUESTED
 
 ## Cập nhật công việc 2026-10-04
 - Việc cần làm hiện tại: Thêm luồng nhập ảnh chụp tồn kho từ Excel, có xem trước, xác nhận và xử lý mã SKU trùng.
@@ -52,3 +52,13 @@ IN_PROGRESS
 - Khi đã tạo PR và ghi kết quả kiểm tra, chuyển sang `REVIEW_REQUESTED`.
 - Người dùng quyết định chấp nhận, yêu cầu sửa, hay đóng công việc.
 - Không ghi bí mật, API key, mật khẩu, token hay dữ liệu thật của khách hàng vào tệp này.
+
+### Đóng gói thành ứng dụng desktop độc lập (2026-12-15)
+- Yêu cầu: Hoàn thiện TaxVault Pro thành ứng dụng desktop Windows chạy độc lập, không cần cài Node.js/Python/SQLite.
+- Triển khai: thêm Electron main process khởi động Express nội bộ trên loopback/cổng ngẫu nhiên, hiển thị trong cửa sổ riêng, dùng context isolation/sandbox, khóa một phiên, lưu DB theo userData (installer) hoặc `TaxVault Pro Data` (portable), và tự sao chép DB cũ nếu tìm thấy cạnh app.
+- Máy chủ desktop chỉ bỏ xác thực Basic dành cho hosting; các request ghi phải có Origin và Host đúng loopback+cổng động của máy chủ. Server chỉ bind `127.0.0.1` trong desktop mode.
+- Thêm Electron/electron-builder, cấu hình tạo NSIS installer và portable EXE; CI kiểm tra Linux và đóng gói Windows, artifact `TaxVault-Pro-Windows-Desktop`; Render dùng npm lockfile. README phân biệt app desktop với launcher mã nguồn cũ.
+- Đã chạy: `npm ci --no-audit --no-fund`, `npm run lint`, `npm run build`, `npm run desktop:dist` thành công. Tạo được `TaxVault-Pro-Setup-1.0.0-x64.exe` và `TaxVault-Pro-Portable-1.0.0-x64.exe` tại `release/` trong môi trường build hiện tại.
+- Giới hạn xác minh: chưa chạy app trên máy Windows sạch hoặc kiểm tra lần khởi động thực tế trong phiên này. File EXE chưa ký chứng thư nhà phát hành, nên SmartScreen có thể cảnh báo. Cần chờ GitHub Actions trên PR #3 để xác nhận đóng gói Windows từ CI; không merge PR tự động.
+- Branch/PR: `deploy/render-persistent-auth`, https://github.com/nguyenbahoa20-dotcom/QLKHOVATFIX/pull/3.
+
