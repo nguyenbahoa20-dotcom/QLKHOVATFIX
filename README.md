@@ -7,7 +7,7 @@
 TaxVault Pro mở trong cửa sổ riêng, tự khởi động máy chủ dữ liệu nội bộ và không mở Chrome/Edge. Gói phát hành kèm toàn bộ runtime; máy nhận không cần cài Node.js, Python hay SQLite.
 
 1. Tải artifact **TaxVault-Pro-Windows-Desktop** từ lần chạy GitHub Actions thành công.
-2. Chạy `TaxVault-Pro-Setup-1.0.0-x64.exe` để cài TaxVault Pro và tạo shortcut. Hoặc chạy `TaxVault-Pro-Portable-1.0.0-x64.exe` nếu không muốn cài đặt.
+2. Chạy `TaxVault-Pro-Setup-1.0.1-x64.exe` để cài TaxVault Pro và tạo shortcut. Hoặc chạy `TaxVault-Pro-Portable-1.0.1-x64.exe` nếu không muốn cài đặt.
 3. Mở TaxVault Pro; lần đầu, tạo tài khoản Admin. Admin có thể tạo tài khoản Admin hoặc User trong nút **Tài khoản**.
 
 Ở bản cài đặt, cơ sở dữ liệu nằm trong thư mục dữ liệu ứng dụng của tài khoản Windows hiện tại. Bản portable lưu dữ liệu cạnh file chạy trong `TaxVault Pro Data`. Menu **Tệp → Mở thư mục dữ liệu** mở đúng vị trí này. Gỡ cài đặt không xóa dữ liệu cá nhân.
@@ -28,7 +28,7 @@ Nếu cần chạy bản mã nguồn để bảo trì, `chay_phan_mem.bat` hiể
 
 ### Chia sẻ ứng dụng
 
-Gửi file installer `TaxVault-Pro-Setup-1.0.0-x64.exe` hoặc bản portable `TaxVault-Pro-Portable-1.0.0-x64.exe` cho máy Windows khác. Hai gói đã kèm runtime và thư viện, không cần Internet để cài hoặc mở ứng dụng. Dữ liệu được lưu riêng trên từng máy và không đồng bộ khi chép ứng dụng. Không gửi file cơ sở dữ liệu nếu không chủ ý chuyển dữ liệu kho.
+Gửi file installer `TaxVault-Pro-Setup-1.0.1-x64.exe` hoặc bản portable `TaxVault-Pro-Portable-1.0.1-x64.exe` cho máy Windows khác. Hai gói đã kèm runtime và thư viện, không cần Internet để cài hoặc mở ứng dụng. Dữ liệu được lưu riêng trên từng máy và không đồng bộ khi chép ứng dụng. Không gửi file cơ sở dữ liệu nếu không chủ ý chuyển dữ liệu kho.
 
 ### Gói desktop từ GitHub
 

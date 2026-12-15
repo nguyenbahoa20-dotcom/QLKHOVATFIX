@@ -3,7 +3,6 @@ import 'dotenv/config';
 import path from 'path';
 import fs from 'fs';
 import { randomBytes, scryptSync, timingSafeEqual } from 'crypto';
-import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import {
   getDatabase,
@@ -832,6 +831,7 @@ ${message}`;
 
   // Vite Middleware for Dev
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',

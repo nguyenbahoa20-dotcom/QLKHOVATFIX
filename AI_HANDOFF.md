@@ -3,7 +3,7 @@
 Tệp này là mẫu ghi chú chung để người dùng, Gemini và ChatGPT nhìn cùng yêu cầu. Nó không tự gửi tin nhắn giữa các AI; người dùng cập nhật nội dung và cung cấp PR/link cần xem.
 
 ## Trạng thái
-REVIEW_REQUESTED
+IN_PROGRESS
 
 ## Cập nhật công việc 2026-10-04
 - Việc cần làm hiện tại: Thêm luồng nhập ảnh chụp tồn kho từ Excel, có xem trước, xác nhận và xử lý mã SKU trùng.
@@ -61,4 +61,12 @@ REVIEW_REQUESTED
 - Đã chạy: `npm ci --no-audit --no-fund`, `npm run lint`, `npm run build`, `npm run desktop:dist` thành công. Tạo được `TaxVault-Pro-Setup-1.0.0-x64.exe` và `TaxVault-Pro-Portable-1.0.0-x64.exe` tại `release/` trong môi trường build hiện tại.
 - Giới hạn xác minh: chưa chạy app trên máy Windows sạch hoặc kiểm tra lần khởi động thực tế trong phiên này. File EXE chưa ký chứng thư nhà phát hành, nên SmartScreen có thể cảnh báo. Cần chờ GitHub Actions trên PR #3 để xác nhận đóng gói Windows từ CI; không merge PR tự động.
 - Branch/PR: `deploy/render-persistent-auth`, https://github.com/nguyenbahoa20-dotcom/QLKHOVATFIX/pull/3.
+
+
+### Sửa lỗi installer thiếu module Vite (2026-12-15)
+- Ảnh người dùng: sau cài đặt, Electron báo `Cannot find module 'vite'`, require stack trỏ tới `resources/app.asar/dist/server.cjs`.
+- Nguyên nhân xác nhận: server có import Vite ở top-level dù chế độ desktop production không cần Vite. Gói app.asar không chứa `node_modules/vite`, nên Electron dừng trước khi mở cửa sổ.
+- Sửa: chỉ tải Vite động trong nhánh development; bỏ Vite trùng khỏi dependencies production để app production không require thư viện dev. Tăng phiên bản phát hành lên 1.0.1 và sửa tên gói trong README.
+- Kiểm tra: `npm run lint` và `npm run build` thành công; module production được require thành công và endpoint `/healthz` trả HTTP 200 trên cổng ngẫu nhiên. `npm run desktop:dist` tạo installer 1.0.1 (158,028,183 bytes) và portable EXE (136,011,702 bytes). Gói app.asar không có module Vite và server không có require Vite ở top-level.
+- Cần đồng bộ commit lên PR #3 và chờ CI Windows mới xác nhận. Người dùng cần cài bản 1.0.1 mới để thay bản 1.0.0 gặp lỗi; cài đè không xóa DB hiện có.
 
