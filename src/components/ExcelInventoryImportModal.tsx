@@ -57,7 +57,7 @@ export const ExcelInventoryImportModal: React.FC<ExcelInventoryImportModalProps>
         minStockThreshold: existing?.minStockThreshold ?? 5,
         averageCost: row.averageCost,
         lastUpdated: importedAt,
-        note: existing?.note || `Tồn kho chốt kỳ ${parsed.period}; nhập từ Excel`,
+        note: `Tồn kho chốt kỳ ${parsed.period}; nhập từ Excel${existing?.note ? `; ghi chú cũ: ${existing.note.replace(/\s*\[\[EXCEL_BASELINE:[\d.-]+:[\d.-]+:\d{4}-\d{2}-\d{2}\]\]/, '')}` : ''}`,
       };
     });
   };
@@ -157,3 +157,4 @@ export const ExcelInventoryImportModal: React.FC<ExcelInventoryImportModalProps>
     </div>
   );
 };
+
