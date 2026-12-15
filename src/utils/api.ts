@@ -475,8 +475,11 @@ export async function apiScanGmail(): Promise<{
   message: string;
 }> {
   const res = await fetchWithFallback(`${API_BASE_URL}/api/scan-gmail`, { method: 'POST' });
-  verifyJsonResponse(res);
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Quét Gmail thất bại (HTTP ${res.status})`);
+  if (!res.headers.get('content-type')?.includes('application/json')) {
+    throw new Error('Máy chủ trả về dữ liệu không hợp lệ khi quét Gmail.');
+  }
   if (data.emailLogs) saveLocalEmailLogsCache(data.emailLogs);
   if (data.gmailConfig) saveLocalGmailConfigCache(data.gmailConfig);
   return data;
@@ -647,3 +650,4 @@ export async function apiShutdownApp(): Promise<{ success: boolean; message: str
     message: 'Phần mềm đã được đóng an toàn. Toàn bộ dữ liệu đã được lưu.',
   };
 }
+
