@@ -467,14 +467,18 @@ export async function fetchEmailLogs(): Promise<EmailLog[]> {
   }
 }
 
-export async function apiScanGmail(): Promise<{
+export async function apiScanGmail(companyId?: string): Promise<{
   inventory: InventoryItem[];
   invoices: Invoice[];
   emailLogs: EmailLog[];
   gmailConfig: GmailConfig;
   message: string;
 }> {
-  const res = await fetchWithFallback(`${API_BASE_URL}/api/scan-gmail`, { method: 'POST' });
+  const res = await fetchWithFallback(`${API_BASE_URL}/api/scan-gmail`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ companyId }),
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Quét Gmail thất bại (HTTP ${res.status})`);
   if (!res.headers.get('content-type')?.includes('application/json')) {
