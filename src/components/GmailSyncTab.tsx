@@ -155,7 +155,7 @@ export const GmailSyncTab: React.FC<GmailSyncTabProps> = ({
             Kết Nối Gmail & Quét VAT Tự Động
           </h2>
           <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mb-6">
-            Hệ thống rà soát hộp thư đến Gmail thông qua giao thức bảo mật IMAP, tự động phát hiện file hóa đơn VAT (XML), bóc tách mã hàng, số lượng, đơn giá và cộng dồn kho tức thì vào SQLite CSDL.
+            Hệ thống rà soát email có tệp XML qua IMAP, kiểm tra mã số thuế bên mua/bán và tránh nhập trùng. Chỉ đọc dữ liệu XML; trạng thái pháp lý của hóa đơn cần được xác minh riêng trên hệ thống CQT.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <button
