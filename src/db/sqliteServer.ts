@@ -877,7 +877,7 @@ export function getAllEmailLogs(db: Database): EmailLog[] {
 
 export function addEmailLog(db: Database, log: EmailLog) {
   db.run(
-    `INSERT INTO email_logs (id, timestamp, sender, subject, hasAttachment, attachmentName, status, invoiceId, parsedItemCount)
+    `INSERT OR REPLACE INTO email_logs (id, timestamp, sender, subject, hasAttachment, attachmentName, status, invoiceId, parsedItemCount)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       log.id,
