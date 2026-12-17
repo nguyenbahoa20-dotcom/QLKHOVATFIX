@@ -80,3 +80,18 @@ REVIEW_REQUESTED
 - Kiểm tra: `npm run lint`, `npm run build`, `npm run desktop:dist` thành công; server production trả `/taxvault-pro.svg` HTTP 200; manifest SHA-256 đúng; ZIP có đủ 8 file và không có DB, `.env` hay log. Windows EXE chưa có publisher signature.
 - Gói cục bộ: `release/TaxVault Pro v1.0.2` và `release/TaxVault-Pro-v1.0.2-Windows.zip`. Đã đồng bộ commit `2ecc8b2` lên PR #3; GitHub Actions run #48 thành công, artifact có hạn đến 29/12/2026.
 
+
+### Sửa lỗi đồng bộ Excel và chặn hóa đơn Gmail giả (2026-12-15)
+- Nâng phiên bản lên 1.0.3.
+- Đồng bộ kho giữ lại số dư Excel và các SKU không có hóa đơn; hóa đơn cũ hơn ngày chốt Excel không bị cộng trùng.
+- Phát hiện nút quét Gmail gọi API tạo hóa đơn mẫu ngẫu nhiên và ghi log SUCCESS dù không kết nối hộp thư. Đã gỡ thao tác mô phỏng, API trả lỗi 501 có giải thích, giao diện hiển thị lỗi thay vì báo thành công.
+- Giới hạn còn lại: IMAP Gmail và đọc attachment chưa được triển khai; chưa tuyên bố tính năng quét Gmail đã hoàn thiện. Tải XML/PDF trực tiếp vẫn dùng được.
+
+### Đồng bộ tồn kho Excel và kết nối Gmail IMAP thật (2026-12-17)
+- Nâng phiên bản lên 1.0.4.
+- Đồng bộ tồn kho giữ dữ liệu Excel và SKU chưa có hóa đơn; lưu mốc tồn gốc ổn định, chỉ tái tính hóa đơn sau mốc để tránh xóa hoặc cộng trùng.
+- Thêm IMAPFlow/MailParser và parser XML chạy trong Node; quét Gmail All Mail có attachment, đọc XML, phân loại theo MST công ty đang chọn, chống trùng theo hóa đơn và thông báo thư/lỗi.
+- Gỡ hóa đơn mô phỏng; XML không hợp lệ hoặc thiếu dòng hàng không tự tạo số liệu. Tệp PDF được ghi rõ là cần nhập thủ công.
+- Ghi rõ trạng thái quét XML không phải xác minh pháp lý CQT.
+- Thêm hướng dẫn cấu hình Gmail vào gói phát hành.
+
