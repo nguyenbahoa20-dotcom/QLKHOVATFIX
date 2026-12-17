@@ -794,12 +794,30 @@ ${message}`;
       for (const uid of uids) {
         const message = await client.fetchOne(uid, { uid: true, source: true, envelope: true, internalDate: true }, { uid: true });
         if (!message || !message.source) continue;
-        const parsedMail = await simpleParser(message.source);
-        const attachments = parsedMail.attachments.filter((attachment) => {
+        let parsedMail;
+        try {
+          parsedMail = await simpleParser(message.source);
+        } catch (error: any) {
+          const messageKey = message.envelope?.messageId || `${mailboxPath}:${message.uid || uid}`;
+          const logId = `gmail-${createHash('sha256').update(`${companyId}:${config.email.toLowerCase()}:${messageKey}`).digest('hex')}`;
+          addEmailLog(db, {
+            id: logId,
+            timestamp,
+            sender: message.envelope?.from?.map((entry) => entry.address).filter(Boolean).join(', ') || config.email,
+            subject: message.envelope?.subject || '(Không đọc được tiêu đề thư)',
+            hasAttachment: true,
+            attachmentName: '',
+            status: 'ERROR',
+            parsedItemCount: 0,
+          });
+          failedAttachments += 1;
+          continue;
+        }
+        const invoiceAttachments = parsedMail.attachments.filter((attachment) => {
           const filename = (attachment.filename || '').toLowerCase();
-          return filename.endsWith('.xml') || /(?:text|application)\/xml/i.test(attachment.contentType || '');
+          return filename.endsWith('.xml') || filename.endsWith('.pdf') || /(?:text|application)\/(?:xml|pdf)/i.test(attachment.contentType || '');
         });
-        if (attachments.length === 0) continue;
+        if (invoiceAttachments.length === 0) continue;
         scannedMessages += 1;
 
         const messageKey = parsedMail.messageId || `${mailboxPath}:${message.uid || uid}`;
@@ -808,6 +826,24 @@ ${message}`;
 
         const sender = parsedMail.from?.text || message.envelope?.from?.map((entry) => entry.address).filter(Boolean).join(', ') || config.email;
         const subject = parsedMail.subject || message.envelope?.subject || '(Không có tiêu đề)';
+        const attachments = invoiceAttachments.filter((attachment) => {
+          const filename = (attachment.filename || '').toLowerCase();
+          return filename.endsWith('.xml') || /(?:text|application)\/xml/i.test(attachment.contentType || '');
+        });
+        if (attachments.length === 0) {
+          failedAttachments += invoiceAttachments.length;
+          addEmailLog(db, {
+            id: logId,
+            timestamp: message.internalDate instanceof Date ? message.internalDate.toISOString().replace('T', ' ').slice(0, 19) : timestamp,
+            sender,
+            subject,
+            hasAttachment: true,
+            attachmentName: invoiceAttachments.map((attachment) => attachment.filename || 'PDF').slice(0, 3).join(', '),
+            status: 'ERROR',
+            parsedItemCount: 0,
+          });
+          continue;
+        }
         let importedFromMessage = 0;
         let messageErrors = 0;
         let attachmentName = '';
@@ -878,7 +914,7 @@ ${message}`;
           subject,
           hasAttachment: true,
           attachmentName,
-          status: messageErrors > 0 && importedFromMessage === 0 ? 'ERROR' : 'SUCCESS',
+          status: messageErrors > 0 ? 'ERROR' : 'SUCCESS',
           parsedItemCount: importedFromMessage,
         };
         addEmailLog(db, log);
@@ -888,7 +924,7 @@ ${message}`;
       config.lastSyncTime = timestamp;
       config.isConnected = true;
       saveGmailConfig(db, config);
-      const warnings = failedAttachments ? ` Có ${failedAttachments} tệp XML không đọc/đối chiếu được; xem nhật ký để xử lý.` : '';
+      const warnings = failedAttachments ? ` Có ${failedAttachments} tệp XML/PDF không đọc/đối chiếu được; xem nhật ký để xử lý.` : '';
       res.json({
         success: true,
         inventory: getAllInventory(db, companyId),
