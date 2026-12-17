@@ -789,7 +789,7 @@ export default function App() {
   const handleScanGmail = async () => {
     setIsScanning(true);
     try {
-      const result = await apiScanGmail();
+      const result = await apiScanGmail(selectedCompanyId);
       if (result.inventory) setInventory(result.inventory);
       if (result.invoices) setInvoices(result.invoices);
       if (result.emailLogs) setEmailLogs(result.emailLogs);
