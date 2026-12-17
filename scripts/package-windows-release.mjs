@@ -41,6 +41,9 @@ await writeFile(path.join(packageDirectory, 'HUONG_DAN_CAI_DAT.txt'), [
   `2. Ban portable: mo TaxVault-Pro-Portable-${version}-x64.exe.`,
   '3. Lan dau mo app, tao tai khoan Admin.',
   '4. Cai de ban cu khong xoa du lieu kho hien co.',
+  '5. Quet Gmail: chon Cong ty, nhap Ma so thue cong ty trong Cau hinh Cong ty, luu email Gmail va App Password roi bam Quet Hoa Don Moi.',
+  '6. Gmail scan chi nhap hoa don XML co ma so thue ben mua/ban khop va co dong hang doc duoc; file PDF can tai len thu cong.',
+  '7. Hoa don doc tu XML chua duoc xac minh tinh phap ly tren he thong CQT.',
   '',
   'Thu muc nay khong kem vat_database.db, tep .env hoac mat khau.',
 ].join('\n'), 'utf8');
@@ -48,7 +51,7 @@ await writeFile(path.join(packageDirectory, 'CAC_LOI_DA_SUA.md'), notes, 'utf8')
 await writeFile(path.join(packageDirectory, 'SHA256SUMS.txt'), `${hashes.join('\n')}\n`, 'utf8');
 
 const archivePath = path.join(sourceDirectory, `TaxVault-Pro-v${version}-Windows.zip`);
-execFileSync('powershell.exe', [
+execFileSync('pwsh.exe', [
   '-NoProfile',
   '-NonInteractive',
   '-File',
@@ -61,3 +64,4 @@ execFileSync('powershell.exe', [
 
 console.log(`Created customer folder: ${path.relative(root, packageDirectory)}`);
 console.log(`Created customer archive: ${path.relative(root, archivePath)}`);
+
