@@ -1,4 +1,5 @@
 import { InvoiceItem } from '../types';
+import { DOMParser as XmlDOMParser } from '@xmldom/xmldom';
 
 export interface ParsedXmlInvoice {
   invoiceNumber: string;
@@ -59,7 +60,7 @@ export function cleanXmlFloat(val: string | number | null | undefined): number {
 /**
  * Universal tag locator that matches local name ignoring XML namespaces (e.g. n0:SHDon, inv:InvoiceNo)
  */
-function getTagTextUniversal(parent: Element | Document, tagCandidates: string[]): string {
+function getTagTextUniversal(parent: any, tagCandidates: string[]): string {
   const candidates = tagCandidates.map((t) => t.toLowerCase());
 
   // 1. Try getElementsByTagName with candidates
@@ -88,7 +89,7 @@ function getTagTextUniversal(parent: Element | Document, tagCandidates: string[]
 /**
  * Search all sub-elements by local tag names
  */
-function getElementsUniversal(parent: Element | Document, tagCandidates: string[]): Element[] {
+function getElementsUniversal(parent: any, tagCandidates: string[]): Element[] {
   const candidates = tagCandidates.map((t) => t.toLowerCase());
   const matched: Element[] = [];
 
@@ -136,12 +137,17 @@ export function parseInvoiceXml(xmlContent: string): ParsedXmlInvoice {
     throw new Error('Dữ liệu XML trống hoặc không hợp lệ.');
   }
 
-  const parser = new DOMParser();
-  const xmlDoc = parser.parseFromString(xmlContent, 'text/xml');
+  const parserErrors: string[] = [];
+  const parser = typeof globalThis.DOMParser === 'function'
+    ? new globalThis.DOMParser()
+    : new XmlDOMParser({ errorHandler: (level, message) => {
+      if (level !== 'warning') parserErrors.push(String(message));
+    } });
+  const xmlDoc: any = parser.parseFromString(xmlContent, 'text/xml');
 
   // Check for XML parsing error
   const parserError = xmlDoc.getElementsByTagName('parsererror')[0];
-  if (parserError) {
+  if (parserError || parserErrors.length > 0 || !xmlDoc.documentElement) {
     throw new Error('File XML không đúng định dạng cấu trúc XML.');
   }
 
@@ -181,7 +187,7 @@ export function parseInvoiceXml(xmlContent: string): ParsedXmlInvoice {
   let dateRaw = getTagTextUniversal(xmlDoc, [
     'NLap', 'InvoiceDate', 'AriseDate', 'NgayLap', 'Date', 'CreatedDate', 'IssueDate', 'NLapHD', 'SignedDate', 'ApproveDate'
   ]);
-  let date = new Date().toISOString().slice(0, 10);
+  let date = '';
   if (dateRaw) {
     if (dateRaw.includes('/')) {
       const parts = dateRaw.split('/');
@@ -191,6 +197,9 @@ export function parseInvoiceXml(xmlContent: string): ParsedXmlInvoice {
     } else if (dateRaw.length >= 10) {
       date = dateRaw.slice(0, 10);
     }
+  }
+  if (!dateRaw || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new Error(`Hóa đơn ${invoiceNumber} thiếu ngày lập hợp lệ; không nhập ngày hiện tại thay thế.`);
   }
 
   // 5. Extract Seller (Supplier) Info
@@ -265,12 +274,15 @@ export function parseInvoiceXml(xmlContent: string): ParsedXmlInvoice {
     const qtyStr = getTagTextUniversal(el, [
       'SLuong', 'Quantity', 'SoLuong', 'SL', 'Qty', 'Volume'
     ]);
-    const quantity = cleanXmlFloat(qtyStr) || 1;
+    const quantity = cleanXmlFloat(qtyStr);
+    if (!qtyStr || quantity <= 0) {
+      throw new Error(`Hóa đơn ${invoiceNumber}, dòng ${index + 1}: số lượng thiếu hoặc không hợp lệ.`);
+    }
 
     const priceStr = getTagTextUniversal(el, [
       'DGia', 'UnitPrice', 'DonGia', 'DG', 'Price'
     ]);
-    const unitPrice = cleanXmlFloat(priceStr);
+    let unitPrice = cleanXmlFloat(priceStr);
 
     const amountStr = getTagTextUniversal(el, [
       'ThTien', 'Amount', 'ThanhTien', 'ThTienNT', 'Total', 'AmountBeforeTax', 'Val', 'TotalAmount'
@@ -278,6 +290,12 @@ export function parseInvoiceXml(xmlContent: string): ParsedXmlInvoice {
     let totalAmount = cleanXmlFloat(amountStr);
     if (totalAmount === 0 && unitPrice > 0) {
       totalAmount = quantity * unitPrice;
+    }
+    if (unitPrice === 0 && totalAmount > 0) {
+      unitPrice = totalAmount / quantity;
+    }
+    if (totalAmount <= 0 && unitPrice <= 0) {
+      throw new Error(`Hóa đơn ${invoiceNumber}, dòng ${index + 1}: thiếu đơn giá và thành tiền hợp lệ.`);
     }
 
     const vatStr = getTagTextUniversal(el, [
@@ -301,18 +319,9 @@ export function parseInvoiceXml(xmlContent: string): ParsedXmlInvoice {
     });
   });
 
-  // Fallback if no line items parsed
+  // Never invent a product or amount when an invoice attachment cannot be read.
   if (items.length === 0) {
-    items.push({
-      id: `item-xml-${Date.now()}-0`,
-      sku: 'VAT-ITEM-01',
-      name: 'Mặt hàng theo Hóa Đơn VAT ' + invoiceNumber,
-      unit: 'Gói',
-      quantity: 1,
-      unitPrice: 1000000,
-      vatRate: 10,
-      totalAmount: 1000000,
-    });
+    throw new Error(`Hóa đơn ${invoiceNumber} không có dòng hàng đọc được; không nhập vào kho để tránh tạo sai số liệu.`);
   }
 
   // 8. Summary Totals
@@ -359,3 +368,4 @@ export function parseInvoiceXml(xmlContent: string): ParsedXmlInvoice {
     totalWithTax,
   };
 }
+
