@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Mail, Key, ShieldCheck, RefreshCw, FileText, CheckCircle2, AlertCircle, Info, Send, ArrowRight, Zap, ExternalLink, Upload, Sparkles } from 'lucide-react';
+import { Mail, Key, ShieldCheck, RefreshCw, FileText, CheckCircle2, AlertCircle, Info, Send, ArrowRight, Zap, ExternalLink, Upload, Sparkles, Trash2 } from 'lucide-react';
 import { GmailConfig, EmailLog, Invoice } from '../types';
 import { parseInvoiceXml } from '../utils/xmlParser';
 
@@ -9,7 +9,6 @@ interface GmailSyncTabProps {
   emailLogs: EmailLog[];
   isScanning: boolean;
   onScanGmail: () => void;
-  onSimulateInboundInvoice: () => void;
   onImportXmlInvoice?: (invoice: Invoice) => void;
   onImportXmlFiles?: (files: File[]) => void;
 }
@@ -20,7 +19,6 @@ export const GmailSyncTab: React.FC<GmailSyncTabProps> = ({
   emailLogs,
   isScanning,
   onScanGmail,
-  onSimulateInboundInvoice,
   onImportXmlInvoice,
   onImportXmlFiles,
 }) => {
@@ -37,6 +35,25 @@ export const GmailSyncTab: React.FC<GmailSyncTabProps> = ({
     onSaveConfig(formData);
     setSaveSuccess(true);
     setTimeout(() => setSaveSuccess(false), 3000);
+  };
+
+  const handleClearConfig = () => {
+    if (!window.confirm('Xóa email, App Password và cấu hình quét Gmail đã lưu trên máy này?')) return;
+    const emptyConfig: GmailConfig = {
+      email: '',
+      appPassword: '',
+      isConnected: false,
+      autoScanIntervalMinutes: 60,
+      lastSyncTime: '',
+      imapHost: 'imap.gmail.com',
+      imapPort: 993,
+      enableAlerts: false,
+      alertEmailRecipient: '',
+    };
+    onSaveConfig(emptyConfig);
+    setFormData(emptyConfig);
+    setSaveSuccess(false);
+    setTestEmailStatus(null);
   };
 
   const handleSendTestAlert = () => {
@@ -78,6 +95,8 @@ export const GmailSyncTab: React.FC<GmailSyncTabProps> = ({
             type: 'INBOUND',
             partnerName: parsed.sellerName || 'Công ty Cổ phần Công Nghệ Á Châu',
             partnerTaxCode: parsed.sellerTaxCode || '0109887766',
+            buyerName: parsed.buyerName,
+            buyerTaxCode: parsed.buyerTaxCode,
             items: parsed.items,
             totalBeforeTax: parsed.totalBeforeTax,
             vatAmount: parsed.vatAmount,
@@ -136,7 +155,7 @@ export const GmailSyncTab: React.FC<GmailSyncTabProps> = ({
             Kết Nối Gmail & Quét VAT Tự Động
           </h2>
           <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mb-6">
-            Hệ thống rà soát hộp thư đến Gmail thông qua giao thức bảo mật IMAP, tự động phát hiện file hóa đơn VAT (XML), bóc tách mã hàng, số lượng, đơn giá và cộng dồn kho tức thì vào SQLite CSDL.
+            Hệ thống rà soát email có tệp XML qua IMAP, kiểm tra mã số thuế bên mua/bán và tránh nhập trùng. Chỉ đọc dữ liệu XML; trạng thái pháp lý của hóa đơn cần được xác minh riêng trên hệ thống CQT.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -166,13 +185,6 @@ export const GmailSyncTab: React.FC<GmailSyncTabProps> = ({
               className="hidden"
             />
 
-            <button
-              onClick={onSimulateInboundInvoice}
-              className="px-5 py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold rounded-2xl transition-all flex items-center gap-2"
-            >
-              <FileText className="w-4 h-4 text-amber-400" />
-              <span>Mô Phỏng Quét Gmail</span>
-            </button>
           </div>
 
           {/* Drag and Drop Zone for Single or Multiple XML/PDF Files */}
@@ -195,7 +207,7 @@ export const GmailSyncTab: React.FC<GmailSyncTabProps> = ({
                 Kéo & Thả Tập File XML / PDF Hóa Đơn Vào Đây (Hoặc Chọn Thư Mục/Nhiều File)
               </p>
               <p className="text-xs text-slate-400 mt-1">
-                Tự động bóc tách & chống nhập trùng dựa trên (Số HĐ + Ký hiệu + MST Người bán). Hệ thống tự tổng kết sau khi nạp!
+                Tự động bóc tách và chống nhập trùng dựa trên số hóa đơn, ký hiệu và mã số thuế người bán. Hệ thống tự tổng kết sau khi nạp.
               </p>
             </div>
           </div>
@@ -350,13 +362,23 @@ export const GmailSyncTab: React.FC<GmailSyncTabProps> = ({
                 Lần quét gần nhất: <span className="font-bold text-slate-800">{config.lastSyncTime || 'Chưa thực hiện'}</span>
               </span>
 
-              <button
-                type="submit"
-                className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-2xl shadow-xs transition-all flex items-center gap-2"
-              >
-                <CheckCircle2 className="w-4 h-4 text-blue-400" />
-                <span>Lưu Cấu Hình</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleClearConfig}
+                  className="px-4 py-2.5 bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold rounded-2xl border border-rose-200 transition-all flex items-center gap-2"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Xóa cấu hình</span>
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-2xl shadow-xs transition-all flex items-center gap-2"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-blue-400" />
+                  <span>Lưu Cấu Hình</span>
+                </button>
+              </div>
             </div>
 
             {saveSuccess && (
@@ -459,7 +481,7 @@ export const GmailSyncTab: React.FC<GmailSyncTabProps> = ({
                     )}
                   </td>
                   <td className="px-4 py-3 text-center font-semibold text-slate-800">
-                    {log.parsedItemCount ? `+${log.parsedItemCount} SP` : '-'}
+                    {log.parsedItemCount ? `${log.parsedItemCount} SP` : '-'}
                   </td>
                 </tr>
               ))}
@@ -470,3 +492,4 @@ export const GmailSyncTab: React.FC<GmailSyncTabProps> = ({
     </div>
   );
 };
+
