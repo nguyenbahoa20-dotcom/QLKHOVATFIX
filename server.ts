@@ -2,8 +2,10 @@ import express from 'express';
 import 'dotenv/config';
 import path from 'path';
 import fs from 'fs';
-import { randomBytes, scryptSync, timingSafeEqual } from 'crypto';
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'crypto';
 import { GoogleGenAI } from '@google/genai';
+import { ImapFlow } from 'imapflow';
+import { simpleParser } from 'mailparser';
 import {
   getDatabase,
   getAllCompanies,
@@ -31,6 +33,7 @@ import {
   saveDatabase,
 } from './src/db/sqliteServer.js';
 import { Company, InventoryItem, Invoice, EmailLog } from './src/types.js';
+import { parseInvoiceXml } from './src/utils/xmlParser.js';
 
 type AppRole = 'admin' | 'user';
 type AppUser = { id: string; username: string; role: AppRole; createdAt: string };
@@ -729,12 +732,179 @@ ${message}`;
     }
   });
 
-  // Gmail IMAP scanning is not implemented yet. Never fabricate invoices or
-  // claim a mailbox scan succeeded until real attachment parsing is available.
-  app.post('/api/scan-gmail', (req, res) => {
-    res.status(501).json({
-      error: 'Quét Gmail thật chưa được triển khai. Để tránh tạo hóa đơn không có thật, dữ liệu không được thay đổi. Vui lòng tải trực tiếp tệp XML/PDF hóa đơn trong lúc chờ hoàn thiện kết nối IMAP.',
+  // Scan real mailbox attachments. Only structured XML invoices are imported;
+  // unreadable files, PDFs, duplicate invoices and invoices for another company
+  // are reported without inventing invoice data.
+  app.post('/api/scan-gmail', requireAdmin, async (req, res) => {
+    const config = getGmailConfig(db);
+    const companyId = String(req.body?.companyId || 'comp-1');
+    const company = getAllCompanies(db).find((item) => item.id === companyId);
+    if (!company) return res.status(400).json({ error: 'Không tìm thấy công ty đang chọn để đối chiếu hóa đơn.' });
+    if (!config.email?.trim() || !config.appPassword?.trim()) {
+      return res.status(400).json({ error: 'Hãy lưu địa chỉ Gmail và App Password trước khi quét.' });
+    }
+    if (!company.taxCode?.trim()) {
+      return res.status(400).json({ error: `Công ty “${company.name}” chưa có mã số thuế; hãy bổ sung để phân biệt hóa đơn mua vào và bán ra.` });
+    }
+
+    const client = new ImapFlow({
+      host: config.imapHost || 'imap.gmail.com',
+      port: Number(config.imapPort) || 993,
+      secure: (Number(config.imapPort) || 993) === 993,
+      auth: { user: config.email.trim(), pass: config.appPassword },
+      logger: false,
+      socketTimeout: 30_000,
+      greetingTimeout: 15_000,
     });
+    client.on('error', (error) => console.error('Gmail IMAP error:', error.message));
+
+    const now = new Date();
+    const timestamp = now.toISOString().replace('T', ' ').slice(0, 19);
+    const normalizedTaxCode = (value: string) => (value || '').replace(/\D/g, '');
+    let addedInvoices = 0;
+    let skippedInvoices = 0;
+    let failedAttachments = 0;
+    let scannedMessages = 0;
+    let mailboxLock: { release: () => void } | undefined;
+
+    try {
+      await client.connect();
+      const mailboxes = await client.list();
+      const allMail = mailboxes.find((box) => /\\all$/i.test(box.specialUse || '') || /(?:all mail|mọi thư)/i.test(box.path));
+      const mailboxPath = allMail?.path || 'INBOX';
+      mailboxLock = await client.getMailboxLock(mailboxPath);
+
+      let uids: number[] = [];
+      if (/gmail\.com$/i.test(config.imapHost || 'imap.gmail.com')) {
+        try {
+          const searchResult = await client.search({ gmraw: 'has:attachment' }, { uid: true });
+          uids = Array.isArray(searchResult) ? searchResult : [];
+        } catch {
+          // Non-Gmail IMAP servers do not implement Gmail's X-GM-RAW extension.
+          const searchResult = await client.search({ all: true }, { uid: true });
+          uids = Array.isArray(searchResult) ? searchResult : [];
+        }
+      } else {
+        const searchResult = await client.search({ all: true }, { uid: true });
+        uids = Array.isArray(searchResult) ? searchResult : [];
+      }
+
+      const loggedSuccessIds = new Set(getAllEmailLogs(db).filter((entry) => entry.status === 'SUCCESS').map((entry) => entry.id));
+      const companyTaxCode = normalizedTaxCode(company.taxCode);
+      for (const uid of uids) {
+        const message = await client.fetchOne(uid, { uid: true, source: true, envelope: true, internalDate: true }, { uid: true });
+        if (!message || !message.source) continue;
+        const parsedMail = await simpleParser(message.source);
+        const attachments = parsedMail.attachments.filter((attachment) => {
+          const filename = (attachment.filename || '').toLowerCase();
+          return filename.endsWith('.xml') || /(?:text|application)\/xml/i.test(attachment.contentType || '');
+        });
+        if (attachments.length === 0) continue;
+        scannedMessages += 1;
+
+        const messageKey = parsedMail.messageId || `${mailboxPath}:${message.uid || uid}`;
+        const logId = `gmail-${createHash('sha256').update(`${companyId}:${config.email.toLowerCase()}:${messageKey}`).digest('hex')}`;
+        if (loggedSuccessIds.has(logId)) continue;
+
+        const sender = parsedMail.from?.text || message.envelope?.from?.map((entry) => entry.address).filter(Boolean).join(', ') || config.email;
+        const subject = parsedMail.subject || message.envelope?.subject || '(Không có tiêu đề)';
+        let importedFromMessage = 0;
+        let messageErrors = 0;
+        let attachmentName = '';
+
+        for (const attachment of attachments) {
+          const filename = (attachment.filename || 'hoa-don.xml').replace(/[\r\n]/g, '').slice(0, 180);
+          attachmentName ||= filename;
+          try {
+            if (attachment.content.length > 10 * 1024 * 1024) throw new Error('Tệp XML vượt quá giới hạn 10 MB.');
+            const parsed = parseInvoiceXml(attachment.content.toString('utf8'));
+            const sellerTax = normalizedTaxCode(parsed.sellerTaxCode);
+            const buyerTax = normalizedTaxCode(parsed.buyerTaxCode);
+            let type: 'INBOUND' | 'OUTBOUND';
+            let partnerName: string;
+            let partnerTaxCode: string;
+            let partnerAddress: string;
+            if (buyerTax && buyerTax === companyTaxCode) {
+              type = 'INBOUND';
+              partnerName = parsed.sellerName;
+              partnerTaxCode = parsed.sellerTaxCode;
+              partnerAddress = parsed.sellerAddress || '';
+            } else if (sellerTax && sellerTax === companyTaxCode) {
+              type = 'OUTBOUND';
+              partnerName = parsed.buyerName;
+              partnerTaxCode = parsed.buyerTaxCode;
+              partnerAddress = parsed.buyerAddress || '';
+            } else {
+              throw new Error(`Mã số thuế trên XML không khớp bên mua hoặc bán của công ty ${company.name}.`);
+            }
+            const invoice: Invoice = {
+              id: `gmail-invoice-${createHash('sha256').update(`${companyId}:${parsed.invoiceNumber}:${parsed.symbol}:${partnerTaxCode}`).digest('hex').slice(0, 32)}`,
+              companyId,
+              invoiceNumber: parsed.invoiceNumber,
+              symbol: parsed.symbol,
+              date: parsed.date,
+              type,
+              partnerName,
+              partnerTaxCode,
+              partnerAddress,
+              buyerName: parsed.buyerName,
+              buyerTaxCode: parsed.buyerTaxCode,
+              items: parsed.items,
+              totalBeforeTax: parsed.totalBeforeTax,
+              vatAmount: parsed.vatAmount,
+              totalWithTax: parsed.totalWithTax,
+              source: 'GMAIL',
+              emailSubject: subject,
+              createdAt: timestamp,
+            };
+            addInvoiceAndUpdateStock(db, invoice);
+            importedFromMessage += 1;
+            addedInvoices += 1;
+          } catch (error: any) {
+            if (/đã tồn tại/i.test(error?.message || '')) {
+              skippedInvoices += 1;
+            } else {
+              messageErrors += 1;
+              failedAttachments += 1;
+              console.warn(`Không nhập được XML ${filename}:`, error?.message || error);
+            }
+          }
+        }
+
+        const log: EmailLog = {
+          id: logId,
+          timestamp: message.internalDate instanceof Date ? message.internalDate.toISOString().replace('T', ' ').slice(0, 19) : timestamp,
+          sender,
+          subject,
+          hasAttachment: true,
+          attachmentName,
+          status: messageErrors > 0 && importedFromMessage === 0 ? 'ERROR' : 'SUCCESS',
+          parsedItemCount: importedFromMessage,
+        };
+        addEmailLog(db, log);
+        if (log.status === 'SUCCESS') loggedSuccessIds.add(logId);
+      }
+
+      config.lastSyncTime = timestamp;
+      config.isConnected = true;
+      saveGmailConfig(db, config);
+      const warnings = failedAttachments ? ` Có ${failedAttachments} tệp XML không đọc/đối chiếu được; xem nhật ký để xử lý.` : '';
+      res.json({
+        success: true,
+        inventory: getAllInventory(db, companyId),
+        invoices: getAllInvoices(db, companyId),
+        emailLogs: getAllEmailLogs(db),
+        gmailConfig: getGmailConfig(db),
+        message: `Đã quét ${scannedMessages} thư có XML; nhập ${addedInvoices} hóa đơn, bỏ qua ${skippedInvoices} hóa đơn trùng.${warnings} Tệp XML được đọc từ email, chưa xác minh trạng thái pháp lý trên hệ thống CQT.`,
+      });
+    } catch (error: any) {
+      config.isConnected = false;
+      saveGmailConfig(db, config);
+      res.status(502).json({ error: `Không quét được Gmail: ${error?.message || 'Lỗi kết nối IMAP'}. Kiểm tra App Password, quyền IMAP và máy chủ/mạng.` });
+    } finally {
+      mailboxLock?.release();
+      if (client.usable) await client.logout().catch(() => undefined);
+    }
   });
 
   // Shutdown API Endpoint
